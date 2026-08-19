@@ -30,11 +30,11 @@ export default function Home() {
       setError("");
 
       const response = await fetch(
-        "http://localhost:8080/api/dashboard/stats",
-        {
-          cache: "no-store",
-        }
-      );
+        `${process.env.NEXT_PUBLIC_API_URL}/api/dashboard/stats`,
+          {
+            cache: "no-store",
+          }
+        );
 
       if (!response.ok) {
         throw new Error(

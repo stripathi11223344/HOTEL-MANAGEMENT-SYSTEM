@@ -16,7 +16,7 @@ export default function GuestsPage() {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    fetch("http://localhost:8080/api/guests")
+    fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/guests`)
       .then((response) => response.json())
       .then((data) => {
         setGuests(data);

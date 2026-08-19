@@ -23,7 +23,7 @@ export default function RoomsPage() {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    fetch("http://localhost:8080/api/rooms")
+    fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/rooms`)
       .then((response) => response.json())
       .then((data) => {
         setRooms(data);

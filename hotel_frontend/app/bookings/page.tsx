@@ -87,7 +87,7 @@ export default function BookingsPage() {
   const loadBookings = async () => {
     try {
       const response = await fetch(
-        "http://localhost:8080/api/bookings"
+        `${process.env.NEXT_PUBLIC_API_URL}/api/bookings`
       );
 
       if (!response.ok) {
@@ -111,7 +111,7 @@ export default function BookingsPage() {
   const loadGuests = async () => {
     try {
       const response = await fetch(
-        "http://localhost:8080/api/guests"
+        `${process.env.NEXT_PUBLIC_API_URL}/api/guests`
       );
 
       if (!response.ok) {
@@ -132,7 +132,7 @@ export default function BookingsPage() {
   const loadRooms = async () => {
     try {
       const response = await fetch(
-        "http://localhost:8080/api/rooms"
+        `${process.env.NEXT_PUBLIC_API_URL}/api/rooms`
       );
 
       if (!response.ok) {
@@ -173,7 +173,7 @@ export default function BookingsPage() {
 
     try {
       const response = await fetch(
-        "http://localhost:8080/api/guests",
+        `${process.env.NEXT_PUBLIC_API_URL}/api/guests`,
         {
           method: "POST",
           headers: {
@@ -195,7 +195,7 @@ export default function BookingsPage() {
       }
 
       const guestsResponse = await fetch(
-        "http://localhost:8080/api/guests"
+        `${process.env.NEXT_PUBLIC_API_URL}/api/guests`
       );
 
       if (!guestsResponse.ok) {
@@ -312,7 +312,7 @@ export default function BookingsPage() {
 
     try {
       const response = await fetch(
-        "http://localhost:8080/api/bookings",
+        `${process.env.NEXT_PUBLIC_API_URL}/api/bookings`,
         {
           method: "POST",
           headers: {
@@ -453,7 +453,7 @@ export default function BookingsPage() {
 
     try {
       const response = await fetch(
-        `http://localhost:8080/api/bookings/checkout/${booking.roomId}?actualCheckOut=${actualDate}`,
+        `${process.env.NEXT_PUBLIC_API_URL}/api/bookings/checkout/${booking.roomId}?actualCheckOut=${actualDate}`,
         {
           method: "PUT",
         }
@@ -528,7 +528,7 @@ export default function BookingsPage() {
 
     try {
       const response = await fetch(
-        `http://localhost:8080/api/bookings/extend/${booking.bookingId}?newCheckOut=${newDate}`,
+        `${process.env.NEXT_PUBLIC_API_URL}/api/bookings/extend/${booking.bookingId}?newCheckOut=${newDate}`,
         {
           method: "PUT",
         }
