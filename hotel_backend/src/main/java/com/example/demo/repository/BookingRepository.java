@@ -267,10 +267,9 @@ public class BookingRepository {
     ) {
 
         /*
-         * For now, the room is already occupied by
-         * this booking. We only need to make sure
-         * another booking does not overlap the
-         * extension period.
+         * The room is already occupied by this booking.
+         * We only need to make sure another confirmed
+         * booking does not overlap the extension period.
          */
 
         String sql = """
@@ -318,6 +317,70 @@ public class BookingRepository {
     }
 
     // =========================
+    // CANCEL BOOKING
+    // =========================
+
+    public boolean cancelBooking(int bookingId) {
+
+        /*
+         * Find the room associated with the
+         * confirmed booking.
+         */
+        String roomSql = """
+                SELECT room_id
+                FROM bookings
+                WHERE booking_id = ?
+                  AND status = 'Confirmed'
+                """;
+
+        Integer roomId = jdbcTemplate.queryForObject(
+                roomSql,
+                Integer.class,
+                bookingId
+        );
+
+        if (roomId == null) {
+            return false;
+        }
+
+        /*
+         * Change booking status instead of
+         * deleting the booking.
+         */
+        String bookingSql = """
+                UPDATE bookings
+                SET status = 'Cancelled'
+                WHERE booking_id = ?
+                  AND status = 'Confirmed'
+                """;
+
+        int updatedRows = jdbcTemplate.update(
+                bookingSql,
+                bookingId
+        );
+
+        if (updatedRows == 0) {
+            return false;
+        }
+
+        /*
+         * Make the room available again.
+         */
+        String roomStatusSql = """
+                UPDATE rooms
+                SET status = 'Available'
+                WHERE room_id = ?
+                """;
+
+        jdbcTemplate.update(
+                roomStatusSql,
+                roomId
+        );
+
+        return true;
+    }
+
+    // =========================
     // DASHBOARD STATISTICS
     // =========================
 
@@ -356,9 +419,17 @@ public class BookingRepository {
                         Integer.class
                 );
 
+        /*
+         * Cancelled bookings are excluded from
+         * total revenue.
+         */
         Double totalRevenue =
                 jdbcTemplate.queryForObject(
-                        "SELECT COALESCE(SUM(total_amount), 0) FROM bookings",
+                        """
+                        SELECT COALESCE(SUM(total_amount), 0)
+                        FROM bookings
+                        WHERE status <> 'Cancelled'
+                        """,
                         Double.class
                 );
 

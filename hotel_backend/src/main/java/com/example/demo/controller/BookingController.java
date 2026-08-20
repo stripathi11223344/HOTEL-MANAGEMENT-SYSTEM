@@ -222,4 +222,46 @@ public class BookingController {
         return "Booking extended successfully. New total amount: ₹"
                 + newTotalAmount;
     }
+
+    // =========================
+    // CANCEL BOOKING
+    // =========================
+
+    @PutMapping("/cancel/{bookingId}")
+    public String cancelBooking(
+            @PathVariable int bookingId) {
+
+        // Check whether booking exists
+        Booking booking = null;
+
+        for (Booking b :
+                bookingRepository.getAllBookings()) {
+
+            if (b.getBookingId() == bookingId) {
+                booking = b;
+                break;
+            }
+        }
+
+        if (booking == null) {
+            return "Booking not found";
+        }
+
+        // Only confirmed bookings can be cancelled
+        if (!"Confirmed".equalsIgnoreCase(
+                booking.getStatus())) {
+
+            return "Only confirmed bookings can be cancelled";
+        }
+
+        boolean cancelled =
+                bookingRepository.cancelBooking(
+                        bookingId);
+
+        if (!cancelled) {
+            return "Unable to cancel booking";
+        }
+
+        return "Booking cancelled successfully. Room is now available.";
+    }
 }

@@ -49,13 +49,14 @@ export default function BookingsPage() {
   const [extending, setExtending] =
     useState<number | null>(null);
 
+  const [cancelling, setCancelling] =
+    useState<number | null>(null);
+
   const [message, setMessage] = useState("");
 
-  // Which booking currently has an open action panel
   const [openAction, setOpenAction] =
     useState<number | null>(null);
 
-  // "checkout" or "extend"
   const [actionType, setActionType] =
     useState<"checkout" | "extend" | null>(null);
 
@@ -204,8 +205,7 @@ export default function BookingsPage() {
         );
       }
 
-      const updatedGuests =
-        await guestsResponse.json();
+      const updatedGuests = await guestsResponse.json();
 
       setGuests(updatedGuests);
 
@@ -561,6 +561,64 @@ export default function BookingsPage() {
       }
     } finally {
       setExtending(null);
+    }
+  };
+
+  // =========================
+  // CANCEL BOOKING
+  // =========================
+
+  const cancelBooking = async (
+    booking: Booking
+  ) => {
+    const confirmed = window.confirm(
+      `Are you sure you want to cancel the booking for ${getGuestName(
+        booking.guestId
+      )}?`
+    );
+
+    if (!confirmed) {
+      return;
+    }
+
+    setMessage("");
+    setCancelling(booking.bookingId);
+
+    try {
+      const response = await fetch(
+        `${process.env.NEXT_PUBLIC_API_URL}/api/bookings/cancel/${booking.bookingId}`,
+        {
+          method: "PUT",
+        }
+      );
+
+      const result = await response.text();
+
+      if (!response.ok) {
+        throw new Error(result);
+      }
+
+      setMessage(result);
+
+      closeAction();
+
+      await loadBookings();
+      await loadRooms();
+    } catch (error) {
+      console.error(
+        "Cancellation error:",
+        error
+      );
+
+      if (error instanceof Error) {
+        setMessage(error.message);
+      } else {
+        setMessage(
+          "Failed to cancel booking."
+        );
+      }
+    } finally {
+      setCancelling(null);
     }
   };
 
@@ -1416,13 +1474,31 @@ export default function BookingsPage() {
                               {booking.status ===
                               "Confirmed" ? (
 
-                                <span className="inline-flex px-3 py-1.5 rounded-full text-xs font-semibold bg-green-100 text-green-700">
+                                <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-green-100 text-green-700">
+                                  <span className="w-1.5 h-1.5 rounded-full bg-green-600"></span>
                                   Confirmed
+                                </span>
+
+                              ) : booking.status ===
+                                "Cancelled" ? (
+
+                                <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-red-100 text-red-700">
+                                  <span className="w-1.5 h-1.5 rounded-full bg-red-600"></span>
+                                  Cancelled
+                                </span>
+
+                              ) : booking.status ===
+                                "Checked Out" ? (
+
+                                <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-600">
+                                  <span className="w-1.5 h-1.5 rounded-full bg-slate-500"></span>
+                                  Checked Out
                                 </span>
 
                               ) : (
 
-                                <span className="inline-flex px-3 py-1.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-600">
+                                <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-600">
+                                  <span className="w-1.5 h-1.5 rounded-full bg-slate-500"></span>
                                   {
                                     booking.status
                                   }
@@ -1441,6 +1517,8 @@ export default function BookingsPage() {
 
                                 <div className="flex flex-col gap-2">
 
+                                  {/* EXTEND STAY */}
+
                                   <button
                                     type="button"
                                     onClick={() =>
@@ -1448,10 +1526,21 @@ export default function BookingsPage() {
                                         booking
                                       )
                                     }
-                                    className="bg-blue-600 text-white px-3 py-2 rounded-lg text-sm font-semibold hover:bg-blue-700 transition"
+                                    disabled={
+                                      cancelling ===
+                                      booking.bookingId ||
+                                      checkingOut ===
+                                      booking.roomId
+                                    }
+                                    className="flex items-center justify-center gap-2 bg-blue-600 text-white px-3 py-2.5 rounded-xl text-sm font-semibold hover:bg-blue-700 active:scale-[0.98] transition-all shadow-sm disabled:opacity-50 disabled:cursor-not-allowed"
                                   >
-                                    Extend Stay
+                                    <span>↗</span>
+                                    <span>
+                                      Extend Stay
+                                    </span>
                                   </button>
+
+                                  {/* CHECK OUT */}
 
                                   <button
                                     type="button"
@@ -1460,11 +1549,69 @@ export default function BookingsPage() {
                                         booking
                                       )
                                     }
-                                    className="bg-red-600 text-white px-3 py-2 rounded-lg text-sm font-semibold hover:bg-red-700 transition"
+                                    disabled={
+                                      cancelling ===
+                                      booking.bookingId ||
+                                      extending ===
+                                      booking.bookingId
+                                    }
+                                    className="flex items-center justify-center gap-2 bg-emerald-600 text-white px-3 py-2.5 rounded-xl text-sm font-semibold hover:bg-emerald-700 active:scale-[0.98] transition-all shadow-sm disabled:opacity-50 disabled:cursor-not-allowed"
                                   >
-                                    Check Out
+                                    <span>✓</span>
+                                    <span>
+                                      Check Out
+                                    </span>
                                   </button>
 
+                                  {/* CANCEL BOOKING */}
+
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      cancelBooking(
+                                        booking
+                                      )
+                                    }
+                                    disabled={
+                                      cancelling ===
+                                      booking.bookingId ||
+                                      checkingOut ===
+                                      booking.roomId ||
+                                      extending ===
+                                      booking.bookingId
+                                    }
+                                    className="flex items-center justify-center gap-2 bg-white text-red-600 border border-red-200 px-3 py-2.5 rounded-xl text-sm font-semibold hover:bg-red-50 hover:border-red-300 active:scale-[0.98] transition-all shadow-sm disabled:opacity-50 disabled:cursor-not-allowed"
+                                  >
+                                    {cancelling ===
+                                    booking.bookingId ? (
+                                      <>
+                                        <span className="animate-spin">
+                                          ⟳
+                                        </span>
+                                        <span>
+                                          Cancelling...
+                                        </span>
+                                      </>
+                                    ) : (
+                                      <>
+                                        <span>×</span>
+                                        <span>
+                                          Cancel Booking
+                                        </span>
+                                      </>
+                                    )}
+                                  </button>
+
+                                </div>
+
+                              ) : booking.status ===
+                                "Cancelled" ? (
+
+                                <div className="flex items-center gap-2 text-sm text-red-500 font-medium">
+                                  <span>×</span>
+                                  <span>
+                                    Booking Cancelled
+                                  </span>
                                 </div>
 
                               ) : (
@@ -1779,7 +1926,7 @@ export default function BookingsPage() {
                                       checkingOut ===
                                       booking.roomId
                                     }
-                                    className="bg-red-600 text-white px-5 py-3 rounded-xl font-semibold hover:bg-red-700 transition disabled:opacity-50"
+                                    className="bg-emerald-600 text-white px-5 py-3 rounded-xl font-semibold hover:bg-emerald-700 transition disabled:opacity-50"
                                   >
                                     {checkingOut ===
                                     booking.roomId
